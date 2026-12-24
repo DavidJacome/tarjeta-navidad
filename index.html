@@ -121,6 +121,14 @@
   .abierta ~ .boton-cerrar { opacity: 1; pointer-events: auto; }
   .boton-cerrar:hover { background: rgba(253,246,231,.1); }
 
+  .boton-musica {
+    position: fixed; top: 1rem; right: 1rem; z-index: 4;
+    width: 2.8rem; height: 2.8rem; border-radius: 50%;
+    background: rgba(253,246,231,.1); color: var(--crema);
+    border: 1px solid rgba(253,246,231,.5); font-size: 1.2rem; cursor: pointer;
+  }
+  .boton-musica:hover { background: rgba(253,246,231,.2); }
+
   /* En pantallas angostas la portada abierta se sale: la desplazamos */
   @media (max-width: 700px) {
     .escena { transition: transform 1.4s cubic-bezier(.6,.05,.3,1); }
@@ -178,15 +186,100 @@
   </div>
 </div>
 <button class="boton-cerrar" id="cerrar">Cerrar tarjeta</button>
+<button class="boton-musica" id="musica" aria-label="Activar música">🔇</button>
 
 <script>
   // Abrir / cerrar
   const escena = document.getElementById('escena');
   const portada = document.getElementById('portada');
-  const abrir = () => escena.classList.add('abierta');
+  const pista = document.querySelector('.cara .pista');
+  let restante = 10;
+  let cuenta = null;
+  function abrir() {
+    clearInterval(cuenta);
+    pista.textContent = 'Toca para abrir';
+    escena.classList.add('abierta');
+    iniciarMusica();
+  }
   portada.addEventListener('click', abrir);
   portada.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
   document.getElementById('cerrar').addEventListener('click', () => escena.classList.remove('abierta'));
+
+  // Se abre sola a los 10 segundos
+  pista.textContent = `Toca para abrir · ${restante}s`;
+  cuenta = setInterval(() => {
+    restante--;
+    if (restante <= 0) abrir();
+    else pista.textContent = `Toca para abrir · ${restante}s`;
+  }, 1000);
+
+  // Música: "Jingle Bells" (dominio público) sintetizada con Web Audio, sin archivos externos
+  const NOTAS = { C3:130.81, D3:146.83, F3:174.61, G3:196.00, C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00 };
+  const MELODIA = [
+    ['E4',1],['E4',1],['E4',2], ['E4',1],['E4',1],['E4',2], ['E4',1],['G4',1],['C4',1.5],['D4',.5], ['E4',4],
+    ['F4',1],['F4',1],['F4',1.5],['F4',.5], ['F4',1],['E4',1],['E4',1],['E4',.5],['E4',.5], ['E4',1],['D4',1],['D4',1],['E4',1], ['D4',2],['G4',2],
+    ['E4',1],['E4',1],['E4',2], ['E4',1],['E4',1],['E4',2], ['E4',1],['G4',1],['C4',1.5],['D4',.5], ['E4',4],
+    ['F4',1],['F4',1],['F4',1.5],['F4',.5], ['F4',1],['E4',1],['E4',1],['E4',.5],['E4',.5], ['G4',1],['G4',1],['F4',1],['D4',1], ['C4',4]
+  ];
+  const BAJO = ['C3','C3','C3','C3','F3','C3','G3','G3','C3','C3','C3','C3','F3','C3','G3','C3']; // un acorde por compás
+  const PULSO = 0.3; // segundos por tiempo
+  let audio = null, maestro = null, sonando = false, siguiente = null;
+  const botonMusica = document.getElementById('musica');
+
+  function campana(t, f, dur, vol) {
+    [1, 2, 3.01].forEach((m, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine';
+      o.frequency.value = f * m;
+      const v = vol / (i * 2 + 1);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(maestro);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+  function programarVuelta(inicio) {
+    let t = inicio;
+    for (const [n, b] of MELODIA) { campana(t, NOTAS[n], Math.max(b * PULSO * 1.6, 0.5), 0.22); t += b * PULSO; }
+    BAJO.forEach((n, i) => campana(inicio + i * 4 * PULSO, NOTAS[n], 4 * PULSO, 0.12));
+    const fin = t + PULSO * 2;
+    siguiente = setTimeout(() => programarVuelta(fin), (fin - audio.currentTime - 0.5) * 1000);
+  }
+  function iniciarMusica() {
+    if (sonando) return;
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      maestro = audio.createGain();
+      maestro.gain.value = 0.6;
+      maestro.connect(audio.destination);
+    }
+    audio.resume().then(() => {
+      if (audio.state !== 'running' || sonando) return; // el navegador aún no lo permite
+      sonando = true;
+      botonMusica.textContent = '🔊';
+      botonMusica.setAttribute('aria-label', 'Silenciar música');
+      programarVuelta(audio.currentTime + 0.1);
+    });
+  }
+  function detenerMusica() {
+    sonando = false;
+    clearTimeout(siguiente);
+    audio.close();
+    audio = null;
+    botonMusica.textContent = '🔇';
+    botonMusica.setAttribute('aria-label', 'Activar música');
+  }
+  botonMusica.addEventListener('click', e => { e.stopPropagation(); sonando ? detenerMusica() : iniciarMusica(); });
+  // Los navegadores sólo permiten sonido tras una interacción: arrancar con el primer toque o tecla
+  const primerGesto = e => {
+    if (e.target === botonMusica) return;
+    iniciarMusica();
+    removeEventListener('pointerdown', primerGesto);
+    removeEventListener('keydown', primerGesto);
+  };
+  addEventListener('pointerdown', primerGesto);
+  addEventListener('keydown', primerGesto);
 
   // Nieve
   const c = document.getElementById('nieve');
