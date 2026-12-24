@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¡Feliz Navidad!</title>
+<meta name="description" content="Tarjeta de felicitación de Navidad">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo: #b3202a;
+    --rojo-osc: #7d1219;
+    --verde: #1f5f3f;
+    --oro: #e8c36a;
+    --crema: #fdf6e7;
+    --noche: #0b1a2e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: radial-gradient(ellipse at top, #1b3358 0%, var(--noche) 70%);
+    color: var(--crema);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1600px;
+  }
+  canvas#nieve { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+  /* Tarjeta */
+  .escena { position: relative; z-index: 2; width: min(88vw, 420px); aspect-ratio: 3 / 4; }
+  .tarjeta { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+  .interior {
+    position: absolute; inset: 0;
+    background: var(--crema);
+    color: #3a2a1a;
+    border-radius: 10px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.5);
+    padding: 2.2rem 1.8rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    border: 1px solid #e6d8b8;
+  }
+  .interior::before {
+    content: ""; position: absolute; inset: 12px;
+    border: 2px solid var(--oro); border-radius: 6px; pointer-events: none;
+  }
+  .interior h2 {
+    font-family: 'Great Vibes', cursive; font-weight: 400;
+    font-size: clamp(2.4rem, 9vw, 3.2rem); color: var(--rojo); line-height: 1.1; margin-bottom: 1rem;
+  }
+  .interior p { font-size: clamp(.95rem, 3.6vw, 1.05rem); line-height: 1.65; margin-bottom: .9rem; }
+  .interior .firma {
+    font-family: 'Great Vibes', cursive; font-size: clamp(1.6rem, 6vw, 2rem); color: var(--verde); margin-top: .6rem;
+  }
+  .interior .anio { font-style: italic; font-size: .85rem; color: #8a7354; margin-top: .4rem; }
+
+  .portada {
+    position: absolute; inset: 0;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    transition: transform 1.4s cubic-bezier(.6,.05,.3,1);
+    cursor: pointer;
+    z-index: 3;
+  }
+  .abierta .portada { transform: rotateY(-165deg); }
+  .cara, .dorso {
+    position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden;
+  }
+  .cara {
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,255,255,.08), transparent 60%),
+      linear-gradient(160deg, var(--rojo) 0%, var(--rojo-osc) 100%);
+    box-shadow: 0 30px 60px rgba(0,0,0,.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 2rem 1.5rem 1.6rem;
+    border: 1px solid rgba(232,195,106,.5);
+  }
+  .cara::before {
+    content: ""; position: absolute; inset: 12px;
+    border: 2px solid var(--oro); border-radius: 6px; pointer-events: none;
+  }
+  .dorso {
+    transform: rotateY(180deg);
+    background: linear-gradient(160deg, #efe3c6, #e2d2ac);
+    box-shadow: inset -10px 0 30px rgba(0,0,0,.15);
+  }
+  .cara h1 {
+    font-family: 'Great Vibes', cursive; font-weight: 400;
+    font-size: clamp(3rem, 13vw, 4.2rem); color: var(--oro);
+    text-shadow: 0 2px 6px rgba(0,0,0,.35); line-height: 1; text-align: center;
+  }
+  .cara .pista {
+    font-size: .85rem; letter-spacing: .15em; text-transform: uppercase; color: var(--crema); opacity: .85;
+    animation: latido 2s ease-in-out infinite;
+  }
+  @keyframes latido { 50% { opacity: .35; } }
+
+  /* Árbol */
+  .arbol { width: 62%; max-width: 230px; }
+  .arbol .luz { animation: brillo 1.6s ease-in-out infinite; }
+  .arbol .luz:nth-of-type(2n) { animation-delay: .4s; }
+  .arbol .luz:nth-of-type(3n) { animation-delay: .8s; }
+  .arbol .luz:nth-of-type(5n) { animation-delay: 1.2s; }
+  @keyframes brillo { 50% { opacity: .25; } }
+  .arbol .estrella { transform-origin: 100px 18px; animation: gira 6s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  .boton-cerrar {
+    position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%);
+    z-index: 4; background: transparent; color: var(--crema);
+    border: 1px solid rgba(253,246,231,.5); border-radius: 999px;
+    padding: .5rem 1.2rem; font-family: inherit; font-size: .85rem; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .6s .9s;
+  }
+  .abierta ~ .boton-cerrar { opacity: 1; pointer-events: auto; }
+  .boton-cerrar:hover { background: rgba(253,246,231,.1); }
+
+  /* En pantallas angostas la portada abierta se sale: la desplazamos */
+  @media (max-width: 700px) {
+    .escena { transition: transform 1.4s cubic-bezier(.6,.05,.3,1); }
+    .abierta.escena { transform: translateX(0); }
+    .abierta .portada { transform: rotateY(-180deg); opacity: 0; transition: transform 1.4s cubic-bezier(.6,.05,.3,1), opacity .4s 1s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .portada, .escena { transition-duration: .01s !important; }
+    .arbol .luz, .arbol .estrella, .cara .pista { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="nieve"></canvas>
+
+<div class="escena" id="escena">
+  <div class="tarjeta">
+    <div class="interior">
+      <h2>Feliz Navidad</h2>
+      <p>Que la paz, el amor y la alegría de estas fiestas llenen tu hogar y tu corazón.</p>
+      <p>Gracias por compartir este año conmigo. Te deseo un próspero y bendecido Año Nuevo, lleno de salud y de nuevos sueños cumplidos.</p>
+      <div class="firma">Con cariño, David</div>
+      <div class="anio">Navidad 2026</div>
+    </div>
+
+    <div class="portada" id="portada" role="button" tabindex="0" aria-label="Abrir la tarjeta">
+      <div class="cara">
+        <svg class="arbol" viewBox="0 0 200 240" aria-hidden="true">
+          <g class="estrella">
+            <polygon points="100,2 105,14 118,14 108,22 112,35 100,27 88,35 92,22 82,14 95,14" fill="#e8c36a"/>
+          </g>
+          <polygon points="100,30 140,90 120,90 160,150 132,150 178,212 22,212 68,150 40,150 80,90 60,90" fill="#1f5f3f"/>
+          <polygon points="100,30 140,90 120,90 160,150 132,150 178,212 100,212" fill="#174a31"/>
+          <path d="M72 92 Q100 108 128 92" stroke="#e8c36a" stroke-width="2.5" fill="none"/>
+          <path d="M58 152 Q100 172 142 152" stroke="#e8c36a" stroke-width="2.5" fill="none"/>
+          <rect x="88" y="212" width="24" height="22" fill="#6b3f1f"/>
+          <circle class="luz" cx="90"  cy="70"  r="4.5" fill="#ffd966"/>
+          <circle class="luz" cx="112" cy="78"  r="4.5" fill="#ff6b6b"/>
+          <circle class="luz" cx="80"  cy="100" r="4.5" fill="#7fd3ff"/>
+          <circle class="luz" cx="118" cy="104" r="4.5" fill="#ffd966"/>
+          <circle class="luz" cx="100" cy="122" r="4.5" fill="#ff6b6b"/>
+          <circle class="luz" cx="70"  cy="140" r="4.5" fill="#ffd966"/>
+          <circle class="luz" cx="132" cy="138" r="4.5" fill="#7fd3ff"/>
+          <circle class="luz" cx="88"  cy="162" r="4.5" fill="#ff6b6b"/>
+          <circle class="luz" cx="116" cy="168" r="4.5" fill="#ffd966"/>
+          <circle class="luz" cx="60"  cy="196" r="4.5" fill="#7fd3ff"/>
+          <circle class="luz" cx="100" cy="192" r="4.5" fill="#ffd966"/>
+          <circle class="luz" cx="142" cy="198" r="4.5" fill="#ff6b6b"/>
+        </svg>
+        <h1>¡Feliz<br>Navidad!</h1>
+        <span class="pista">Toca para abrir</span>
+      </div>
+      <div class="dorso"></div>
+    </div>
+  </div>
+</div>
+<button class="boton-cerrar" id="cerrar">Cerrar tarjeta</button>
+
+<script>
+  // Abrir / cerrar
+  const escena = document.getElementById('escena');
+  const portada = document.getElementById('portada');
+  const abrir = () => escena.classList.add('abierta');
+  portada.addEventListener('click', abrir);
+  portada.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
+  document.getElementById('cerrar').addEventListener('click', () => escena.classList.remove('abierta'));
+
+  // Nieve
+  const c = document.getElementById('nieve');
+  const ctx = c.getContext('2d');
+  let copos = [];
+  function ajustar() {
+    c.width = innerWidth * devicePixelRatio;
+    c.height = innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const n = Math.min(160, Math.floor(innerWidth * innerHeight / 9000));
+    copos = Array.from({ length: n }, () => nuevo(true));
+  }
+  function nuevo(inicio) {
+    return {
+      x: Math.random() * innerWidth,
+      y: inicio ? Math.random() * innerHeight : -10,
+      r: Math.random() * 2.6 + .8,
+      v: Math.random() * .8 + .4,
+      d: Math.random() * Math.PI * 2,
+      o: Math.random() * .5 + .4
+    };
+  }
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function dibujar() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const f of copos) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${f.o})`;
+      ctx.fill();
+      if (!quieto) {
+        f.d += .01;
+        f.y += f.v;
+        f.x += Math.sin(f.d) * .4;
+        if (f.y > innerHeight + 10) Object.assign(f, nuevo(false));
+      }
+    }
+    if (!quieto) requestAnimationFrame(dibujar);
+  }
+  addEventListener('resize', ajustar);
+  ajustar();
+  dibujar();
+</script>
+</body>
+</html>
